@@ -1,14 +1,20 @@
 {
     "scripts": {
-        "dev": "next dev",
+        "dev:next": "next dev",
+        "dev:fastify": "tsx watch fastify/server.ts",
+        "dev": "concurrently \"npm:dev:next\" \"npm:dev:fastify\"",
         "build": "next build",
         "start": "next start"
     },
     "dependencies": {
+        "@fastify/jwt": "^10.0.0",
+        "@fastify/sensible": "^6.0.4",
         "@prisma/adapter-better-sqlite3": "^7.3.0",
         "@prisma/client": "^7.3.0",
         "bcrypt": "^6.0.0",
+        "concurrently": "^9.2.1",
         "dotenv": "^17.2.4",
+        "fastify": "^5.7.4",
         "next": "^16.1.6",
         "next-auth": "^4.24.13",
         "prisma": "^7.3.0",
