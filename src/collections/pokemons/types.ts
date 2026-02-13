@@ -24,10 +24,10 @@ console.debug( 'defining PokemonItem' );
 export interface PokemonItem {
     name: string;
     url: string;
-    id: number | null;
+    id: number;
     weight: number | null;
     height: number | null;
-    image: string | null;
+    image: Blob | null;
 }
 
 console.debug( 'defining IPokemonsInterface' );

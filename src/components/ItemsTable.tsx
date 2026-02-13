@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Pagination from '@/components/Pagination';
 
 type ItemRow = { id: string; name: string; createdAt: string };
@@ -12,7 +12,12 @@ const ALLOWED = [10, 20, 50] as const;
 export default function ItemsTable() {
   const [page, setPage] = useState(1);
 
-  const [pageSize, setPageSize] = useState<(typeof ALLOWED)[number]>(10);
+  const [pageSize, setPageSize] = useState<(typeof ALLOWED)[number]>(() => {
+    if (typeof window === "undefined") return 10; // required as in Next.js, a 'use client' component can still be rendered on the server for SSR (to produce initial HTML)
+    const raw = localStorage.getItem(PAGE_SIZE_KEY);
+    const n = raw ? Number(raw) : 10;
+    return (ALLOWED.includes(n as any) ? (n as any) : 10);
+  });
 
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<ItemRow[]>([]);
@@ -33,8 +38,11 @@ export default function ItemsTable() {
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil(total / pageSize)), [total, pageSize]);
 
+  const prev = useRef<{page:number; pageSize:number} | null>(null);
+
   // fetch data
   useEffect(() => {
+    console.debug( 'useEffect()', { page, pageSize, prev: prev.current });
     let cancelled = false;
 
     async function run() {
@@ -64,6 +72,7 @@ export default function ItemsTable() {
     }
 
     run();
+
     return () => {
       cancelled = true;
     };
@@ -112,15 +121,33 @@ export default function ItemsTable() {
               Name
             </th>
             <th style={{ textAlign: 'left', padding: 10, borderBottom: '1px solid #ddd' }}>
+              Height
+            </th>
+            <th style={{ textAlign: 'left', padding: 10, borderBottom: '1px solid #ddd' }}>
+              Weight
+            </th>
+            <th style={{ textAlign: 'left', padding: 10, borderBottom: '1px solid #ddd' }}>
+              Source
+            </th>
+            <th style={{ textAlign: 'left', padding: 10, borderBottom: '1px solid #ddd' }}>
               Created At
             </th>
           </tr>
         </thead>
         <tbody>
-          {items.map((it) => (
+          {items.map((it:any) => (
             <tr key={it.name}>
               <td style={{ padding: 10, borderBottom: '1px solid #eee' }}>
                 <Link href={`/items/${it.name}`}>{it.name}</Link>
+              </td>
+              <td style={{ padding: 10, borderBottom: '1px solid #eee' }}>
+                {it.height}
+              </td>
+              <td style={{ padding: 10, borderBottom: '1px solid #eee' }}>
+                {it.weight}
+              </td>
+              <td style={{ padding: 10, borderBottom: '1px solid #eee' }}>
+                {it.from}
               </td>
               <td style={{ padding: 10, borderBottom: '1px solid #eee', opacity: 0.7 }}>
                 { it.createdAt ? new Date(it.createdAt).toISOString() : ''}

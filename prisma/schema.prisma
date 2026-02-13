@@ -31,6 +31,6 @@ model Pokemons {
     id              Int?        @unique
     weight          Int?
     height          Int?
-    createdAt       DateTime    @default(now())
+    createdAt       DateTime?   @default(now())
     image           Bytes?
 }

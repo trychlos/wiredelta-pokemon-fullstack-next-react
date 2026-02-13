@@ -9,11 +9,72 @@ const pokeApi = 'https://pokeapi.co/api/v2';
 
 console.debug( 'defining Pokemons.fetch()' );
 
+let total = -1;
+
 // fetch from pokeApi
+// each item is first searched for in local DB, then requested from pokeApi if needed
 Pokemons.fetch = async function( offset=0, limit=20 ): Promise<PokemonFetchResponse>{
-    const listResponse = await fetch( pokeApi+'/pokemon?offset='+offset+'&limit='+limit );
-    const listJson:PokemonFetchResponse = await listResponse.json();
-    return listJson;
+    // get the total if not already done
+    //const res = await prisma.pokemons.findMany();
+    //console.debug( 'findMany', res );
+    let items:any[] = [];
+    if( true ){
+        if( total === -1 ){
+            console.debug( 'total=-1 fetch a list' );
+            const response = await fetch( pokeApi+'/pokemon?offset=0&limit=5' );
+            const json:PokemonFetchResponse = await response.json();
+            total = json.count;
+            console.log( 'got total='+total );
+        }
+        let count = 0;
+        for( let id=offset; count<limit ; id++ ){
+            console.debug( 'reading id='+id );
+            if( id >= 1 ){
+                let res:any = await prisma.pokemons.findUnique({ where: { id: id }});
+                if( res ){
+                    console.debug( 'got', res, 'from local cache: fine' );
+                    res.from = 'cached';
+                } else {
+                    const pokeUrl = pokeApi+'/pokemon/'+id;
+                    const itemResponse = await fetch( pokeUrl );
+                    const itemJson = await itemResponse.json();
+                    //console.debug( 'itemJson', itemJson );
+                    let o:any = {
+                        id: itemJson.id,
+                        name: itemJson.name,
+                        height: itemJson.height,
+                        weight: itemJson.weight,
+                        url: itemJson.url || pokeUrl
+                    };
+                    if( itemJson.sprites.front_default ){
+                        const resp = await fetch( itemJson.sprites.front_default );
+                        const buffer = await resp.arrayBuffer();
+                        o.image = Buffer.from( buffer );
+                    }
+                    res = await prisma.pokemons.upsert({
+                        where: { name: o.name },
+                        update: o,
+                        create: o
+                    });
+                    console.debug( 'fetched', res, 'from pokeApi: fine' );
+                    res.from = 'fetched';
+                }
+                if( res ){
+                    count += 1;
+                    items.push( res );
+                } else {
+                    console.log( 'unable to read nor fetch id='+id );
+                }
+            }
+        }
+    }
+    const response:PokemonFetchResponse = {
+        count: total,
+        next: '',
+        previous: '',
+        results: items
+    };
+    return response;
 };
 
 console.debug( 'defining Pokemons.init()' );
