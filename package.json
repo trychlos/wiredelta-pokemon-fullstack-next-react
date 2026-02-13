@@ -1,9 +1,10 @@
 {
     "scripts": {
+        "build": "next build",
         "dev:next": "next dev",
         "dev:fastify": "tsx watch fastify/server.ts",
         "dev": "concurrently \"npm:dev:next\" \"npm:dev:fastify\"",
-        "build": "next build",
+        "postinstall": "prisma generate",
         "start": "next start"
     },
     "dependencies": {

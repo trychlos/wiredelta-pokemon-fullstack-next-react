@@ -4,10 +4,14 @@
 // Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
+// After any modification of the schema, run:
+// $ npx prisma generate && npx prisma migrate dev --name init
+
 generator client {
     provider = "prisma-client"
     engineType = "library"
     output   = "../src/generated/prisma"
+    importFileExtension = ""
 }
 
 datasource db {
@@ -15,8 +19,18 @@ datasource db {
 }
 
 model User {
-    id           String @id @default(cuid())
-    email        String @unique
-    passwordHash String
-    createdAt    DateTime @default(now())
+    id              String      @id @default(cuid())
+    email           String      @unique
+    passwordHash    String
+    createdAt       DateTime    @default(now())
+}
+
+model Pokemons {
+    name            String      @id
+    url             String
+    id              Int?        @unique
+    weight          Int?
+    height          Int?
+    createdAt       DateTime    @default(now())
+    image           Bytes?
 }

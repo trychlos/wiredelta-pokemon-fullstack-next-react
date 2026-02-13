@@ -1,6 +1,9 @@
+import 'server-only';
+
+import 'dotenv/config';
+
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from '../generated/prisma/client';
-import 'dotenv/config';
 
 function getDatabaseUrl(): string {
     const url = process.env.DATABASE_URL?.trim();
@@ -12,17 +15,13 @@ function getDatabaseUrl(): string {
     return url;
 }
 
-const globalForPrisma = globalThis as unknown as {
-    prisma?: PrismaClient;
-};
-
-export const prisma =
-    globalForPrisma.prisma ?? new PrismaClient({
-        adapter: new PrismaBetterSqlite3({ url: getDatabaseUrl() }),
-        log: ["error", "warn"],
-    });
-
-// Prevent exhausting connections in dev with HMR
-if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = prisma;
+declare global {
+    // Allow global `var` declarations
+    // eslint-disable-next-line no-var
+    var prisma: PrismaClient | undefined;
 }
+
+export const prisma = globalThis.prisma ?? ( globalThis.prisma = new PrismaClient({
+    adapter: new PrismaBetterSqlite3({ url: getDatabaseUrl() }),
+    log: [ 'error', 'warn' ],
+}));
